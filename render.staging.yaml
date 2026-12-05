@@ -30,5 +30,5 @@ databases:
   - name: vatvit-paper-trading-staging-db
     databaseName: vatvit_staging
     user: vatvit_staging
-    plan: 0.1c-256mb
+    plan: free
     region: oregon
