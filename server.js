@@ -2,13 +2,17 @@ const express = require('express');
 const cors = require('cors');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const http = require('node:http');
 const fs = require('fs/promises');
 const path = require('path');
 const { Pool } = require('pg');
 const Sentry = require('@sentry/node');
 const installAuthMfa = require('./auth-mfa');
+const { MarketFeed } = require('./market-feed');
+const { installPaperTrading } = require('./paper-trading');
 
 const app = express();
+const server = http.createServer(app);
 const PORT = process.env.PORT || 3001;
 const JWT_SECRET = process.env.JWT_SECRET || 'vatvit-dev-secret';
 const DATA_DIR = path.join(__dirname, 'data');
@@ -18,6 +22,7 @@ const requestCounts = new Map();
 const database = process.env.DATABASE_URL
   ? new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false } })
   : null;
+const marketFeed = new MarketFeed();
 
 if (process.env.NODE_ENV === 'production' && JWT_SECRET === 'vatvit-dev-secret') {
   throw new Error('JWT_SECRET must be configured in production.');
@@ -203,6 +208,7 @@ app.use(['/api/register', '/api/login', '/api/auth'], (req, res, next) => {
 });
 
 installAuthMfa(app, { database, bcrypt, jwt, jwtSecret: JWT_SECRET, sanitizeUser });
+const paperTrading = installPaperTrading(app, { database, jwt, jwtSecret: JWT_SECRET, server, marketFeed });
 
 app.post('/api/register', async (req, res) => {
   try {
@@ -329,13 +335,13 @@ app.get('/welcome', (req, res) => {
   res.sendFile(path.join(__dirname, 'welcome.html'));
 });
 
+app.get('/paper-trading', (req, res) => {
+  res.sendFile(path.join(__dirname, 'paper-trading.html'));
+});
+
 app.get('*', (req, res, next) => {
   if (req.path.startsWith('/api/')) return next();
   res.sendFile(path.join(__dirname, 'index.html'));
-});
-
-app.listen(PORT, () => {
-  console.log(`VaTViT auth server is running on http://localhost:${PORT}`);
 });
 
 app.get('/api/admin/waitlist', async (req, res) => {
@@ -350,3 +356,17 @@ app.get('/api/admin/waitlist', async (req, res) => {
     return res.status(500).json({ message: 'Unable to load the early-access list.' });
   }
 });
+
+server.on('close', () => {
+  marketFeed.stop();
+  paperTrading.close();
+});
+
+if (require.main === module) {
+  marketFeed.start();
+  server.listen(PORT, () => {
+    console.log(`VaTViT auth server is running on http://localhost:${PORT}`);
+  });
+}
+
+module.exports = { app, server, database, marketFeed, paperTrading };

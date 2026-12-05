@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Practice market orders with a VaTViT virtual-funds paper account.">
+  <title>VaTViT | Paper Trading</title>
+  <link rel="icon" href="assets/favicon.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --page: #0a0f16;
+      --panel: #111923;
+      --line: #283341;
+      --text: #f4f1e8;
+      --muted: #a9b2bd;
+      --yellow: #ffd400;
+      --green: #00e88d;
+      --red: #ff5b63;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--page); color: var(--text); font-family: Manrope, "Segoe UI", sans-serif; }
+    a { color: inherit; }
+    button, input, select { font: inherit; }
+    .header { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 68px; padding: 12px clamp(18px, 5vw, 64px); border-bottom: 1px solid var(--line); }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; text-decoration: none; }
+    .brand-logo { display: block; width: 150px; height: auto; }
+    .nav { display: flex; align-items: center; gap: 20px; color: var(--muted); font-size: .88rem; }
+    .nav a { text-underline-offset: 3px; }
+    .logout, .button { border: 0; border-radius: 8px; padding: 10px 15px; font-weight: 800; cursor: pointer; }
+    .logout { border: 1px solid var(--line); background: transparent; color: var(--text); }
+    main { width: min(1120px, calc(100% - 36px)); margin: 0 auto; padding: 42px 0 64px; }
+    .demo-note { padding: 12px 16px; border: 1px solid rgba(255,212,0,.24); border-radius: 9px; background: rgba(255,212,0,.06); color: var(--muted); font-size: .84rem; }
+    .demo-note strong { color: var(--yellow); }
+    .intro { margin: 30px 0; }
+    .eyebrow, .label { color: var(--yellow); font-size: .72rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { margin: 8px 0; font-size: clamp(2.2rem, 5vw, 3.5rem); letter-spacing: -.05em; }
+    .intro p:last-child { max-width: 700px; margin: 10px 0 0; color: var(--muted); line-height: 1.7; }
+    .connection { margin: 20px 0; color: var(--muted); font-size: .85rem; }
+    .connection[data-state="connected"] { color: var(--green); }
+    .connection[data-state="error"] { color: var(--red); }
+    .grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(280px, .7fr); gap: 18px; align-items: start; }
+    .panel { min-width: 0; padding: 20px; border: 1px solid var(--line); border-radius: 13px; background: var(--panel); }
+    .panel h2 { margin: 0 0 16px; font-size: 1.08rem; }
+    .markets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .market { min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: #0d141d; }
+    .market-symbol { font-size: .82rem; font-weight: 800; }
+    .market-price { margin: 12px 0 4px; font-size: clamp(1.05rem, 2vw, 1.4rem); font-weight: 800; overflow-wrap: anywhere; }
+    .market-source, .market-state { color: var(--muted); font-size: .72rem; }
+    .market-state[data-state="live"], .market-state[data-state="simulated"] { color: var(--green); }
+    .market-state[data-state="stale"], .market-state[data-state="offline"] { color: var(--red); }
+    .balance { margin-bottom: 18px; }
+    .balance strong { display: block; margin-top: 6px; color: var(--yellow); font-size: 1.8rem; }
+    .form-row { margin: 16px 0; }
+    .form-row label { display: block; margin-bottom: 7px; color: var(--muted); font-size: .82rem; }
+    .form-row input, .form-row select { width: 100%; min-height: 42px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 7px; background: #0b1119; color: var(--text); }
+    .button { width: 100%; background: var(--yellow); color: #10151b; }
+    .button:disabled { cursor: not-allowed; opacity: .55; }
+    .feedback { min-height: 1.4em; margin: 12px 0 0; color: var(--muted); font-size: .82rem; }
+    .feedback[data-state="error"] { color: var(--red); }
+    .feedback[data-state="success"] { color: var(--green); }
+    .subsection { margin-top: 18px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: left; font-size: .78rem; white-space: nowrap; }
+    th { color: var(--muted); font-size: .66rem; letter-spacing: .08em; text-transform: uppercase; }
+    .empty { color: var(--muted); font-size: .82rem; }
+    .disclaimer { margin: 20px 0 0; color: var(--muted); font-size: .75rem; line-height: 1.6; }
+    @media (max-width: 780px) {
+      .grid { grid-template-columns: 1fr; }
+      .markets { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 480px) {
+      .header { align-items: flex-start; }
+      .nav { flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+      main { width: min(100% - 24px, 1120px); padding-top: 24px; }
+      .panel { padding: 15px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <a class="brand" href="dashboard.html" aria-label="VaTViT dashboard">
+      <img class="brand-logo" src="assets/vatvit-wordmark.png" alt="">
+    </a>
+    <nav class="nav" aria-label="Paper trading navigation">
+      <a href="dashboard.html">Dashboard</a>
+      <a href="index.html">Home</a>
+      <button class="logout" id="logout" type="button">Log out</button>
+    </nav>
+  </header>
+  <main>
+    <div class="demo-note" role="note"><strong>Paper trading only.</strong> This account uses virtual funds; no real orders are placed.</div>
+    <section class="intro" aria-labelledby="page-title">
+      <p class="eyebrow">Practice mode</p>
+      <h1 id="page-title">Paper trading</h1>
+      <p>Practice market buy and sell orders with a virtual USD balance. Each market shows its source and whether its quote is live or simulated.</p>
+    </section>
+    <p class="connection" id="connection-status" role="status" data-state="connecting">Connecting to the market stream…</p>
+    <div class="grid">
+      <section class="panel" aria-labelledby="markets-title">
+        <h2 id="markets-title">Market prices</h2>
+        <div class="markets">
+          <article class="market" data-market="BTC-USD">
+            <div class="market-symbol">BTC / USD</div>
+            <div class="market-price" data-price>Waiting for feed</div>
+            <div class="market-source" data-source>Market feed</div>
+            <div class="market-state" data-market-state data-state="connecting">Connecting</div>
+          </article>
+          <article class="market" data-market="EUR-USD">
+            <div class="market-symbol">EUR / USD</div>
+            <div class="market-price" data-price>Loading</div>
+            <div class="market-source" data-source>Simulated demo</div>
+            <div class="market-state" data-market-state data-state="simulated">Simulated</div>
+          </article>
+          <article class="market" data-market="XAU-USD">
+            <div class="market-symbol">XAU / USD</div>
+            <div class="market-price" data-price>Loading</div>
+            <div class="market-source" data-source>Simulated demo</div>
+            <div class="market-state" data-market-state data-state="simulated">Simulated</div>
+          </article>
+        </div>
+        <div class="subsection">
+          <h2>Positions</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Market</th><th>Units</th><th>Average entry</th></tr></thead>
+              <tbody id="positions"><tr><td class="empty" colspan="3">Loading account…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="subsection">
+          <h2>Recent paper orders</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Market</th><th>Side</th><th>Units</th><th>Fill</th></tr></thead>
+              <tbody id="orders"><tr><td class="empty" colspan="4">Loading orders…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+      <aside class="panel" aria-labelledby="order-title">
+        <div class="balance"><span class="label">Virtual cash balance</span><strong id="cash-balance">Loading</strong></div>
+        <h2 id="order-title">Place a market order</h2>
+        <form id="order-form">
+          <div class="form-row">
+            <label for="symbol">Market</label>
+            <select id="symbol" name="symbol">
+              <option value="BTC-USD">BTC / USD</option>
+              <option value="EUR-USD">EUR / USD — simulated</option>
+              <option value="XAU-USD">XAU / USD — simulated</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label for="side">Side</label>
+            <select id="side" name="side">
+              <option value="BUY">Buy</option>
+              <option value="SELL">Sell</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label for="quantity">Units (up to 8 decimals)</label>
+            <input id="quantity" name="quantity" type="number" min="0.00000001" max="1000000" step="0.00000001" value="0.01" required>
+          </div>
+          <button class="button" id="submit-order" type="submit" disabled>Place virtual order</button>
+          <p class="feedback" id="order-feedback" role="status"></p>
+        </form>
+        <p class="disclaimer">Market orders fill at the latest available feed price. Data can be delayed or unavailable. This demo does not include fees, slippage, or real broker execution.</p>
+      </aside>
+    </div>
+  </main>
+  <script src="paper-trading-client.js" defer></script>
+</body>
+</html>

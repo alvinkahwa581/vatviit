@@ -11,6 +11,10 @@
 
 The MFA migration adds `email_verified` with a default of false. Existing accounts must verify their email and enroll an authenticator before receiving a session token. Validate email delivery and the complete sign-up/login flow in a staging environment before enabling this branch for production traffic. Do not deploy until the database, verified sender, and encryption key are configured.
 
+## Paper-trading staging
+
+Use `render.staging.yaml` to create the separate staging Web Service and Postgres database from the `deploy/paper-trading-staging` branch. The database uses Render's `0.1c-256mb` plan and may incur charges. Set the Twelve Data, MFA encryption, Resend, and verified sender values in Render's environment settings; never commit them. The staging auth page uses the same-origin API, and no real broker execution is enabled.
+
 ## Frontend API URL
 
 GitHub Pages is static. The auth page currently uses the Render API URL in `auth-fixes.js`; set `window.VATVIT_API_URL` before that script if the API host changes. The current static site remains compatible with the same-origin API when served by Express.

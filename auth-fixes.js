@@ -1,5 +1,9 @@
 (() => {
-  const apiBase = String(window.VATVIT_API_URL || 'https://vatvit-api-jant.onrender.com').replace(/\/+$/, '');
+  const isLocalHost = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+  const isRenderHost = window.location.hostname.endsWith('.onrender.com');
+  const apiBase = String(
+    window.VATVIT_API_URL || (isLocalHost || isRenderHost ? window.location.origin : 'https://vatvit-api-jant.onrender.com')
+  ).replace(/\/+$/, '');
   const tabs = [...document.querySelectorAll('.tab')];
   const panels = [...document.querySelectorAll('.form-panel')];
   const challenge = document.getElementById('auth-challenge');

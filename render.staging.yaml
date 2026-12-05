@@ -1,0 +1,34 @@
+services:
+  - type: web
+    name: vatvit-paper-trading-staging
+    runtime: node
+    plan: free
+    region: oregon
+    branch: deploy/paper-trading-staging
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: vatvit-paper-trading-staging-db
+          property: connectionString
+      - key: TWELVE_DATA_API_KEY
+        sync: false
+      - key: MFA_ENCRYPTION_KEY
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: WAITLIST_FROM_EMAIL
+        sync: false
+
+databases:
+  - name: vatvit-paper-trading-staging-db
+    databaseName: vatvit_staging
+    user: vatvit_staging
+    plan: 0.1c-256mb
+    region: oregon
